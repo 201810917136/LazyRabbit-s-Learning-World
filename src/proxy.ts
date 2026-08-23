@@ -29,7 +29,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname === "/access") {
+  if (pathname === "/access" || pathname === "/api/access") {
     return NextResponse.next();
   }
 
