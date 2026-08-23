@@ -1,0 +1,11 @@
+node_modules
+.next
+.agents
+.windsurf
+.claude
+.superpowers
+skills-lock.json
+AGENTS.md
+docs
+public
+prisma/migrations

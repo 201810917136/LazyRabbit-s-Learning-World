@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum ActivityStatus {
+  COMPLETED
+}
+
+enum TransactionType {
+  EARN
+  SPEND
+}
+
+enum ShopCategory {
+  FOOD
+  DECORATION
+}
+
+enum PetEventType {
+  LEARN
+  FEED
+  EQUIP
+  UNEQUIP
+}
+
+model Teacher {
+  id        Int          @id @default(autoincrement())
+  name      String       @unique
+  domain    String
+  avatar    String?
+  curricula Curriculum[]
+}
+
+model Curriculum {
+  id              Int      @id @default(autoincrement())
+  teacherId       Int
+  name            String
+  targetLevel     String
+  llmPromptConfig String
+  teacher         Teacher  @relation(fields: [teacherId], references: [id])
+  lessons         Lesson[]
+
+  @@unique([teacherId, name])
+}
+
+model Lesson {
+  id             Int             @id @default(autoincrement())
+  curriculumId   Int
+  lessonDate     String
+  sentence       String
+  translation    String
+  phonetic       String?
+  usage          String?
+  source         String
+  fallbackReason String?
+  generatedAt    DateTime        @default(now())
+  curriculum     Curriculum      @relation(fields: [curriculumId], references: [id])
+  activityRecord ActivityRecord?
+
+  @@unique([curriculumId, lessonDate])
+}
+
+model ActivityRecord {
+  id           Int                 @id @default(autoincrement())
+  lessonId     Int                 @unique
+  date         String
+  status       ActivityStatus      @default(COMPLETED)
+  completedAt  DateTime            @default(now())
+  pointsEarned Int                 @default(10)
+  lesson       Lesson              @relation(fields: [lessonId], references: [id])
+  transactions PointsTransaction[]
+}
+
+model PointsTransaction {
+  id               Int                @id @default(autoincrement())
+  activityRecordId Int?
+  type             TransactionType
+  amount           Int
+  balanceAfter     Int
+  description      String
+  createdAt        DateTime           @default(now())
+  activityRecord   ActivityRecord?    @relation(fields: [activityRecordId], references: [id])
+
+  @@unique([activityRecordId, type])
+}
+
+model Pet {
+  id          Int          @id @default(autoincrement())
+  speciesId   Int
+  name        String
+  mood        Int          @default(60)
+  exp         Int          @default(0)
+  growthStage Int          @default(1)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  species     PetSpecies   @relation(fields: [speciesId], references: [id])
+  events      PetEvent[]
+  inventory   Inventory[]
+}
+
+model PetSpecies {
+  id              Int    @id @default(autoincrement())
+  name            String @unique
+  base2dAsset     String
+  model3dPath     String?
+  evolutionConfig String
+  pets            Pet[]
+}
+
+model PetEvent {
+  id         Int          @id @default(autoincrement())
+  petId      Int
+  type       PetEventType
+  effectJson String
+  pointsCost Int?
+  createdAt  DateTime     @default(now())
+  pet        Pet          @relation(fields: [petId], references: [id])
+}
+
+model Inventory {
+  id         Int       @id @default(autoincrement())
+  petId      Int
+  shopItemId Int
+  quantity   Int       @default(1)
+  isEquipped Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  pet        Pet       @relation(fields: [petId], references: [id])
+  shopItem   ShopItem  @relation(fields: [shopItemId], references: [id])
+
+  @@unique([petId, shopItemId])
+}
+
+model ShopItem {
+  id           Int          @id @default(autoincrement())
+  name         String
+  category     ShopCategory
+  price        Int
+  effectJson   String
+  isRepeatable Boolean      @default(true)
+  asset        String
+  sortOrder    Int          @default(0)
+  inventory    Inventory[]
+
+  @@unique([name])
+}
+
+model AppSetting {
+  key   String @id
+  value String
+}
